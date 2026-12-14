@@ -12,7 +12,10 @@ internal static class ChatPatch
 {
     public static bool Prefix(ChatController __instance)
     {
-        string texto = __instance.freeChatField.textArea.text;
+        var caixa = __instance.GetComponentInChildren<TextBoxTMP>();
+        if (caixa == null) return true;
+
+        string texto = caixa.text;
         if (string.IsNullOrWhiteSpace(texto)) return true;
         texto = texto.Trim();
         if (texto[0] != '/') return true;
@@ -22,7 +25,7 @@ internal static class ChatPatch
 
         if (cmd == "/ativar" && p.Length >= 2 && Funcoes.Normalizar(p[1]) == "papainoel")
         {
-            __instance.freeChatField.textArea.Clear();
+            caixa.Clear();
             if (!AmongUsClient.Instance.AmHost)
             {
                 Aviso.Msg("Só o host pode ativar o Papai Noel.");
@@ -37,7 +40,7 @@ internal static class ChatPatch
 
         if (cmd == "/trocarfuncao")
         {
-            __instance.freeChatField.textArea.Clear();
+            caixa.Clear();
 
             if (!Estado.SouNoel)
             {
@@ -119,28 +122,3 @@ internal static class ReuniaoPatch
         var noel = candidatos[new Random().Next(candidatos.Count)];
         Estado.NoelId = noel.PlayerId;
         Estado.Usos = 0;
-        Estado.Fila.Clear();
-        Plugin.Logger.LogInfo("Papai Noel: " + noel.Data.PlayerName);
-
-        if (noel.AmOwner) Estado.SouNoel = true;
-        else Rpc.Enviar(noel.OwnerId, Rpc.Atribuir, null);
-    }
-}
-
-// ---------- Troca vale depois da reuniao (host) ----------
-[HarmonyPatch(typeof(ExileController), "WrapUp")]
-internal static class AposReuniaoPatch
-{
-    public static void Postfix()
-    {
-        if (AmongUsClient.Instance.AmHost && Estado.Fila.Count > 0)
-            Comandos.AplicarFila();
-    }
-}
-
-// ---------- Fim de jogo: limpa tudo ----------
-[HarmonyPatch(typeof(AmongUsClient), "OnGameEnd")]
-internal static class FimPatch
-{
-    public static void Postfix() => Estado.ResetarPartida();
-}
