@@ -7,7 +7,7 @@ using HarmonyLib;
 
 namespace PapaiNoel;
 
-[BepInPlugin("papai.noel", "PapaiNoel", "0.1.2")]
+[BepInPlugin("papai.noel", "PapaiNoel", "0.1.3")]
 [BepInProcess("Among Us.exe")]
 public class Plugin : BasePlugin
 {
@@ -15,7 +15,7 @@ public class Plugin : BasePlugin
     public static ConfigEntry<int> UsosPorPartida;
     public static ConfigEntry<bool> PermitirTrocaEntreTimes;
 
-    private ConfigEntry<bool> _patchChat;
+    private ConfigEntry<int> _modoChat;
     private ConfigEntry<bool> _patchRpc;
     private ConfigEntry<bool> _patchReuniao;
     private ConfigEntry<bool> _patchFim;
@@ -25,32 +25,35 @@ public class Plugin : BasePlugin
     public override void Load()
     {
         Logger = Log;
-        Rastro.Escrever("---- PapaiNoel 0.1.2 carregando ----");
+        Rastro.Escrever("---- PapaiNoel 0.1.3 carregando ----");
 
         UsosPorPartida = Config.Bind("PapaiNoel", "UsosPorPartida", 3,
             "Quantas trocas o Papai Noel pode agendar por partida.");
         PermitirTrocaEntreTimes = Config.Bind("PapaiNoel", "PermitirTrocaEntreTimes", false,
             "Se true, permite tripulante <-> impostor. Pode bugar a contagem de vitoria.");
 
-        // Chaves de teste: liga/desliga cada grupo de patches
-        _patchChat = Config.Bind("Patches", "Chat", true, "Comandos /ativar e /trocarfuncao.");
+        // Chaves de teste
+        _modoChat = Config.Bind("Patches", "ModoChat", 2,
+            "0 = comandos desligados. 1 = intercepta o envio (esconde o comando). " +
+            "2 = le a mensagem depois que aparece no chat (comando fica visivel).");
         _patchRpc = Config.Bind("Patches", "Rpc", false, "Mensagens entre jogadores (roda em todo RPC).");
         _patchReuniao = Config.Bind("Patches", "Reuniao", true, "Sorteio do Noel ao iniciar reuniao.");
         _patchFim = Config.Bind("Patches", "Fim", true, "Aplicar trocas apos reuniao e limpar no fim do jogo.");
 
-        Aplicar("Chat", _patchChat, typeof(ChatPatch));
-        Aplicar("Rpc", _patchRpc, typeof(HandleRpcPatch));
-        Aplicar("Reuniao", _patchReuniao, typeof(ReuniaoPatch));
-        Aplicar("Fim", _patchFim, typeof(AposReuniaoPatch), typeof(FimPatch));
+        Aplicar("Chat modo 1", _modoChat.Value == 1, typeof(ChatEnvioPatch));
+        Aplicar("Chat modo 2", _modoChat.Value == 2, typeof(ChatLeituraPatch));
+        Aplicar("Rpc", _patchRpc.Value, typeof(HandleRpcPatch));
+        Aplicar("Reuniao", _patchReuniao.Value, typeof(ReuniaoPatch));
+        Aplicar("Fim", _patchFim.Value, typeof(AposReuniaoPatch), typeof(FimPatch));
 
         Log.LogInfo("PapaiNoel carregado!");
     }
 
-    private void Aplicar(string nome, ConfigEntry<bool> ligado, params Type[] tipos)
+    private void Aplicar(string nome, bool ligado, params Type[] tipos)
     {
-        if (!ligado.Value)
+        if (!ligado)
         {
-            Log.LogWarning($"Patch {nome}: DESLIGADO no config.");
+            Log.LogWarning($"Patch {nome}: DESLIGADO.");
             Rastro.Escrever($"Patch {nome}: desligado");
             return;
         }
