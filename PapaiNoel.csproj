@@ -10,8 +10,7 @@
     <Version>0.1.0</Version>
     <DebugType>embedded</DebugType>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
-    <!-- Versao do Among Us. Pode trocar: dotnet build -p:GameVersion=2026.12.1 -->
-    <GameVersion Condition="'$(GameVersion)' == ''">2026.12.1</GameVersion>
+    <GameVersion Condition="'$(GameVersion)' == ''">2026.9.29</GameVersion>
   </PropertyGroup>
 
   <ItemGroup>
