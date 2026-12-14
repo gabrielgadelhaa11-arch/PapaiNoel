@@ -92,19 +92,26 @@ internal static class HandleRpcPatch
     }
 }
 
-// ---------- Sorteio do Noel (host), depois que todos viram suas funcoes ----------
-[HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.OnDestroy))]
-internal static class SorteioPatch
+// ---------- Reuniao: sorteia o Noel na 1a reuniao (host) e lembra o Noel ----------
+[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.StartMeeting))]
+internal static class ReuniaoPatch
 {
     public static void Postfix()
     {
-        if (!AmongUsClient.Instance.AmHost || !Estado.Ativo || Estado.NoelId != 255) return;
+        if (AmongUsClient.Instance.AmHost && Estado.Ativo && Estado.NoelId == 255)
+            Sortear();
 
+        if (Estado.SouNoel)
+            Aviso.Msg("Papai Noel: /trocarfuncao (nome) (funcao). Funções: " + Funcoes.Lista);
+    }
+
+    private static void Sortear()
+    {
         var candidatos = new List<PlayerControl>();
         foreach (var p in PlayerControl.AllPlayerControls)
         {
             if (p == null || p.Data == null || p.Data.Disconnected || p.Data.IsDead) continue;
-            if (Funcoes.EhTimeImpostor(p.Data.RoleType)) continue; // por enquanto: so tripulacao
+            if (Funcoes.EhTimeImpostor(p.Data.RoleType)) continue;
             candidatos.Add(p);
         }
         if (candidatos.Count == 0) return;
@@ -115,31 +122,13 @@ internal static class SorteioPatch
         Estado.Fila.Clear();
         Plugin.Logger.LogInfo("Papai Noel: " + noel.Data.PlayerName);
 
-        if (noel.AmOwner)
-        {
-            Estado.SouNoel = true;
-            Aviso.Msg("Você é o PAPAI NOEL! Na reunião use: /trocarfuncao (nome) (funcao)");
-        }
-        else
-        {
-            Rpc.Enviar(noel.OwnerId, Rpc.Atribuir, null);
-        }
-    }
-}
-
-// ---------- Lembrete no inicio da reuniao (so pro Noel) ----------
-[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.StartMeeting))]
-internal static class ReuniaoPatch
-{
-    public static void Postfix()
-    {
-        if (Estado.SouNoel)
-            Aviso.Msg("Papai Noel: /trocarfuncao (nome) (funcao). Funções: " + Funcoes.Lista);
+        if (noel.AmOwner) Estado.SouNoel = true;
+        else Rpc.Enviar(noel.OwnerId, Rpc.Atribuir, null);
     }
 }
 
 // ---------- Troca vale depois da reuniao (host) ----------
-[HarmonyPatch(typeof(ExileController), nameof(ExileController.WrapUp))]
+[HarmonyPatch(typeof(ExileController), "WrapUp")]
 internal static class AposReuniaoPatch
 {
     public static void Postfix()
@@ -150,7 +139,7 @@ internal static class AposReuniaoPatch
 }
 
 // ---------- Fim de jogo: limpa tudo ----------
-[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameEnd))]
+[HarmonyPatch(typeof(AmongUsClient), "OnGameEnd")]
 internal static class FimPatch
 {
     public static void Postfix() => Estado.ResetarPartida();
