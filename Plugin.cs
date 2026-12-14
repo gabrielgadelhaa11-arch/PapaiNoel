@@ -7,7 +7,7 @@ using HarmonyLib;
 
 namespace PapaiNoel;
 
-[BepInPlugin("papai.noel", "PapaiNoel", "0.1.1")]
+[BepInPlugin("papai.noel", "PapaiNoel", "0.1.2")]
 [BepInProcess("Among Us.exe")]
 public class Plugin : BasePlugin
 {
@@ -25,6 +25,7 @@ public class Plugin : BasePlugin
     public override void Load()
     {
         Logger = Log;
+        Rastro.Escrever("---- PapaiNoel 0.1.2 carregando ----");
 
         UsosPorPartida = Config.Bind("PapaiNoel", "UsosPorPartida", 3,
             "Quantas trocas o Papai Noel pode agendar por partida.");
@@ -50,6 +51,7 @@ public class Plugin : BasePlugin
         if (!ligado.Value)
         {
             Log.LogWarning($"Patch {nome}: DESLIGADO no config.");
+            Rastro.Escrever($"Patch {nome}: desligado");
             return;
         }
 
@@ -58,10 +60,12 @@ public class Plugin : BasePlugin
             foreach (var tipo in tipos)
                 Harmony.CreateClassProcessor(tipo).Patch();
             Log.LogInfo($"Patch {nome}: aplicado.");
+            Rastro.Escrever($"Patch {nome}: aplicado");
         }
         catch (Exception e)
         {
             Log.LogError($"Patch {nome}: FALHOU: {e}");
+            Rastro.Escrever($"Patch {nome}: FALHOU {e.Message}");
         }
     }
 }
